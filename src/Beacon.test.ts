@@ -2504,7 +2504,7 @@ for (const { isAthos, siteId } of [
 					failingBeacon.sendPreflight();
 					await waitForUnhandledRejections();
 
-					expect(debugSpy).toHaveBeenCalledWith(fetchError);
+					expect(debugSpy).toHaveBeenCalledWith('Beacon: preflight request failed:', fetchError);
 					debugSpy.mockRestore();
 				});
 
