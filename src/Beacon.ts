@@ -1363,7 +1363,7 @@ export class Beacon {
 			(api as any)[apiMethod as keyof typeof api](request.payload, initOverrides).catch((e: unknown) => {
 				// noop - do not throw errors
 				if (this.mode === 'development') {
-					console.debug(e);
+					console.debug('Beacon: event request failed:', e);
 				}
 			});
 		}
@@ -1529,6 +1529,11 @@ export class Beacon {
 					},
 					body: JSON.stringify(preflightParams),
 					keepalive: true,
+				}).catch((e: unknown) => {
+					// noop - do not throw errors
+					if (this.mode === 'development') {
+						console.debug('Beacon: preflight request failed:', e);
+					}
 				});
 			}
 		}

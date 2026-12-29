@@ -2476,6 +2476,50 @@ for (const { isAthos, siteId } of [
 				});
 			});
 
+			describe('when the preflight request fails', () => {
+				const fetchError = new TypeError('Failed to fetch');
+				const rejectingFetch = jest.fn(() => Promise.reject(fetchError));
+				// Jest fails a test on an unhandled rejection, but Node reports one only after the microtask queue
+				// drains, so wait for a real macrotask
+				const waitForUnhandledRejections = async () => {
+					jest.useRealTimers();
+					await new Promise((resolve) => setTimeout(resolve, 0));
+				};
+
+				it('leaves no unhandled rejection', async () => {
+					const failingBeacon = new Beacon(mockGlobals, { ...mockConfig, apis: { fetch: rejectingFetch } });
+					const debugSpy = jest.spyOn(console, 'debug').mockImplementation(() => undefined);
+
+					expect(() => failingBeacon.sendPreflight()).not.toThrow();
+					await waitForUnhandledRejections();
+
+					expect(rejectingFetch).toHaveBeenCalledWith(expect.stringContaining('/v1/preflight'), expect.any(Object));
+					debugSpy.mockRestore();
+				});
+
+				it('logs the error to console.debug in development mode', async () => {
+					const failingBeacon = new Beacon(mockGlobals, { ...mockConfig, mode: 'development', apis: { fetch: rejectingFetch } });
+					const debugSpy = jest.spyOn(console, 'debug').mockImplementation(() => undefined);
+
+					failingBeacon.sendPreflight();
+					await waitForUnhandledRejections();
+
+					expect(debugSpy).toHaveBeenCalledWith('Beacon: preflight request failed:', fetchError);
+					debugSpy.mockRestore();
+				});
+
+				it('logs nothing in production mode', async () => {
+					const failingBeacon = new Beacon(mockGlobals, { ...mockConfig, mode: 'production', apis: { fetch: rejectingFetch } });
+					const debugSpy = jest.spyOn(console, 'debug').mockImplementation(() => undefined);
+
+					failingBeacon.sendPreflight();
+					await waitForUnhandledRejections();
+
+					expect(debugSpy).not.toHaveBeenCalled();
+					debugSpy.mockRestore();
+				});
+			});
+
 			it('includes the lastSearches of the siteId the preflight is sent for', async () => {
 				beacon.storage.searched.add(['boots'], 'other1');
 				beacon.storage.searched.add(['shoes']);
