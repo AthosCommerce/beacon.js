@@ -1529,6 +1529,11 @@ export class Beacon {
 					},
 					body: JSON.stringify(preflightParams),
 					keepalive: true,
+				}).catch((e: unknown) => {
+					// noop - do not throw errors
+					if (this.mode === 'development') {
+						console.debug(e);
+					}
 				});
 			}
 		}
